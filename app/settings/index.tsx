@@ -5,6 +5,8 @@ import {
   TouchableOpacity,
   View,
   Alert,
+  TextInput,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -13,6 +15,8 @@ import { theme } from '../../constants/theme';
 import { GuidelineSource } from '../../services/guidelineSearch';
 import { useAuth } from '../../contexts/AuthContext';
 import { deleteUser } from 'firebase/auth';
+import { ReminderType, ReminderContent } from '../../utils/ics';
+import { getCustomReminderTexts, saveCustomReminderText, resetToDefaults } from '../../utils/reminderStorage';
 
 const STORAGE_KEY = 'preferredGuidelineSources';
 const DEFAULT_SOURCES: GuidelineSource[] = ['EAU', 'NICE'];
@@ -30,6 +34,11 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { user, logout } = useAuth();
   const [sources, setSources] = useState<GuidelineSource[]>(DEFAULT_SOURCES);
+  const [reminderTexts, setReminderTexts] = useState<Record<ReminderType, ReminderContent>>({
+    stent: { summary: '', description: '' },
+    psa: { summary: '', description: '' },
+  });
+  const [editingReminder, setEditingReminder] = useState<ReminderType | null>(null);
 
   // TODO: Replace with actual moderator email check
   const isModerator = user?.email === 'l.kretzmer@nhs.net';
@@ -65,7 +74,50 @@ export default function SettingsScreen() {
 
   useEffect(() => {
     loadPreferences();
+    loadReminderTexts();
   }, []);
+
+  const loadReminderTexts = async () => {
+    try {
+      const texts = await getCustomReminderTexts();
+      setReminderTexts(texts);
+    } catch (e) {
+      console.error('Failed to load reminder texts', e);
+    }
+  };
+
+  const handleSaveReminderText = async (type: ReminderType) => {
+    try {
+      await saveCustomReminderText(type, reminderTexts[type]);
+      setEditingReminder(null);
+      Alert.alert('Success', 'Reminder text saved successfully');
+    } catch (e) {
+      Alert.alert('Error', 'Failed to save reminder text');
+    }
+  };
+
+  const handleResetToDefaults = async () => {
+    Alert.alert(
+      'Reset to Defaults',
+      'Are you sure you want to reset all reminder texts to the default values?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reset',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await resetToDefaults();
+              await loadReminderTexts();
+              Alert.alert('Success', 'Reminder texts reset to defaults');
+            } catch (e) {
+              Alert.alert('Error', 'Failed to reset reminder texts');
+            }
+          },
+        },
+      ]
+    );
+  };
 
   const loadPreferences = async () => {
     try {
@@ -98,7 +150,7 @@ export default function SettingsScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-      <View style={styles.content}>
+      <ScrollView style={styles.content} contentContainerStyle={styles.scrollContent}>
         <Text style={styles.title}>Settings</Text>
 
         <View style={styles.section}>
@@ -136,6 +188,75 @@ export default function SettingsScreen() {
           </Text>
         </View>
 
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Default Reminder Texts</Text>
+          <Text style={styles.sectionSubtitle}>
+            Customize the default text for patient reminders
+          </Text>
+
+          <View style={styles.reminderList}>
+            {(['stent', 'psa'] as ReminderType[]).map((type) => {
+              const isEditing = editingReminder === type;
+              const title = type === 'stent' ? 'Stent / Nephrostomy' : 'PSA Blood Test';
+              
+              return (
+                <View key={type} style={styles.reminderItem}>
+                  <View style={styles.reminderHeader}>
+                    <Text style={styles.reminderTitle}>{title}</Text>
+                    <TouchableOpacity
+                      onPress={() => setEditingReminder(isEditing ? null : type)}
+                      style={styles.editButton}
+                    >
+                      <Text style={styles.editButtonText}>{isEditing ? 'Cancel' : 'Edit'}</Text>
+                    </TouchableOpacity>
+                  </View>
+                  
+                  {isEditing ? (
+                    <View style={styles.editForm}>
+                      <Text style={styles.fieldLabel}>Summary</Text>
+                      <TextInput
+                        style={styles.textInput}
+                        value={reminderTexts[type].summary}
+                        onChangeText={(text) => setReminderTexts(prev => ({ ...prev, [type]: { ...prev[type], summary: text } }))}
+                        placeholder="Reminder title"
+                      />
+                      <Text style={styles.fieldLabel}>Description</Text>
+                      <TextInput
+                        style={[styles.textInput, styles.textArea]}
+                        value={reminderTexts[type].description}
+                        onChangeText={(text) => setReminderTexts(prev => ({ ...prev, [type]: { ...prev[type], description: text } }))}
+                        placeholder="Reminder details"
+                        multiline
+                        numberOfLines={4}
+                      />
+                      <TouchableOpacity
+                        style={styles.saveButton}
+                        onPress={() => handleSaveReminderText(type)}
+                      >
+                        <Text style={styles.saveButtonText}>Save</Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : (
+                    <View style={styles.reminderPreview}>
+                      <Text style={styles.previewLabel}>Summary:</Text>
+                      <Text style={styles.previewText}>{reminderTexts[type].summary}</Text>
+                      <Text style={styles.previewLabel}>Description:</Text>
+                      <Text style={styles.previewText}>{reminderTexts[type].description}</Text>
+                    </View>
+                  )}
+                </View>
+              );
+            })}
+          </View>
+
+          <TouchableOpacity
+            style={styles.resetButton}
+            onPress={handleResetToDefaults}
+          >
+            <Text style={styles.resetButtonText}>Reset to Defaults</Text>
+          </TouchableOpacity>
+        </View>
+
         {isModerator && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Moderator Analytics</Text>
@@ -154,6 +275,17 @@ export default function SettingsScreen() {
         )}
 
         <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Legal</Text>
+          <TouchableOpacity
+            style={styles.linkButton}
+            onPress={() => router.push('/privacy-policy')}
+            activeOpacity={0.7}
+          >
+            <Text style={styles.linkButtonText}>Privacy Policy</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.section}>
           <Text style={styles.sectionTitle}>Account</Text>
           <TouchableOpacity
             style={styles.deleteButton}
@@ -166,7 +298,7 @@ export default function SettingsScreen() {
             This will permanently delete your account and all associated data
           </Text>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -177,6 +309,9 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   content: {
+    flex: 1,
+  },
+  scrollContent: {
     padding: theme.spacing.lg,
     gap: theme.spacing.lg,
   },
@@ -266,6 +401,20 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
+  linkButton: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.md,
+    alignItems: 'center',
+    marginTop: theme.spacing.sm,
+  },
+  linkButtonText: {
+    color: theme.colors.text,
+    fontSize: 16,
+    fontWeight: '600',
+  },
   deleteButton: {
     backgroundColor: '#FF3B30',
     borderRadius: theme.radius.md,
@@ -277,5 +426,99 @@ const styles = StyleSheet.create({
     color: '#FFF',
     fontSize: 16,
     fontWeight: '600',
+  },
+  reminderScroll: {
+    maxHeight: 400,
+  },
+  reminderList: {
+    gap: theme.spacing.sm,
+  },
+  reminderItem: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
+  },
+  reminderHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: theme.spacing.sm,
+  },
+  reminderTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: theme.colors.text,
+  },
+  editButton: {
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.xs,
+  },
+  editButtonText: {
+    fontSize: 14,
+    color: theme.colors.accent,
+    fontWeight: '500',
+  },
+  editForm: {
+    gap: theme.spacing.sm,
+  },
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: theme.colors.textSecondary,
+  },
+  textInput: {
+    backgroundColor: theme.colors.background,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.sm,
+    padding: theme.spacing.sm,
+    fontSize: 14,
+    color: theme.colors.text,
+  },
+  textArea: {
+    height: 80,
+    textAlignVertical: 'top',
+  },
+  saveButton: {
+    backgroundColor: theme.colors.accent,
+    borderRadius: theme.radius.sm,
+    padding: theme.spacing.sm,
+    alignItems: 'center',
+    marginTop: theme.spacing.xs,
+  },
+  saveButtonText: {
+    color: '#FFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  reminderPreview: {
+    gap: theme.spacing.xs,
+  },
+  previewLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: theme.colors.textSecondary,
+  },
+  previewText: {
+    fontSize: 13,
+    color: theme.colors.text,
+    lineHeight: 18,
+  },
+  resetButton: {
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.md,
+    padding: theme.spacing.md,
+    alignItems: 'center',
+    marginTop: theme.spacing.sm,
+  },
+  resetButtonText: {
+    color: theme.colors.textSecondary,
+    fontSize: 14,
+    fontWeight: '500',
   },
 });

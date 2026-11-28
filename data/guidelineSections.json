@@ -1,0 +1,100 @@
+{
+  "guidelines": {
+    "EAU": {
+      "name": "European Association of Urology",
+      "baseUrl": "https://uroweb.org/guidelines/",
+      "sections": [
+        {
+          "id": "eau-renal-carcinoma",
+          "title": "Renal Cell Carcinoma",
+          "url": "https://uroweb.org/guidelines/renal-cell-carcinoma/",
+          "topics": ["kidney cancer", "renal cell carcinoma", "renal mass", "kidney tumor", "nephrectomy"],
+          "subsections": []
+        },
+        {
+          "id": "eau-bladder-cancer",
+          "title": "Bladder Cancer",
+          "url": "https://uroweb.org/guidelines/bladder-cancer/",
+          "topics": ["bladder cancer", "urothelial carcinoma", "bladder tumor", "TURBT", "cystectomy"],
+          "subsections": []
+        },
+        {
+          "id": "eau-prostate-cancer",
+          "title": "Prostate Cancer",
+          "url": "https://uroweb.org/guidelines/prostate-cancer/",
+          "topics": ["prostate cancer", "prostate adenocarcinoma", "PSA", "prostate biopsy", "prostatectomy"],
+          "subsections": []
+        }
+      ]
+    },
+    "NICE": {
+      "name": "National Institute for Health and Care Excellence",
+      "baseUrl": "https://www.nice.org.uk/guidance",
+      "sections": [
+        {
+          "id": "nice-bladder-cancer",
+          "title": "Bladder Cancer",
+          "url": "https://www.nice.org.uk/guidance/ng2",
+          "topics": ["bladder cancer", "urothelial carcinoma"],
+          "subsections": []
+        },
+        {
+          "id": "nice-renal-cell-carcinoma",
+          "title": "Renal Cell Carcinoma (CKS)",
+          "url": "https://cks.nice.org.uk/topics/renal-cell-carcinoma/",
+          "topics": ["kidney cancer", "renal cell carcinoma", "renal mass"],
+          "subsections": []
+        },
+        {
+          "id": "nice-prostate-cancer",
+          "title": "Prostate Cancer (CKS)",
+          "url": "https://cks.nice.org.uk/topics/prostate-cancer/",
+          "topics": ["prostate cancer", "prostate adenocarcinoma", "PSA", "active surveillance", "prostatectomy", "radiation"],
+          "subsections": []
+        },
+        {
+          "id": "nice-urinary-tract-infections",
+          "title": "Urinary Tract Infections (CKS)",
+          "url": "https://cks.nice.org.uk/topics/urinary-tract-infections-lower/",
+          "topics": ["UTI", "urinary tract infection", "cystitis"],
+          "subsections": []
+        }
+      ]
+    },
+    "AUA": {
+      "name": "American Urological Association",
+      "baseUrl": "https://www.auanet.org/guidelines",
+      "sections": [
+        {
+          "id": "aua-renal-cancer",
+          "title": "Renal Cell Carcinoma",
+          "url": "https://www.auanet.org/guidelines/renal-cell-carcinoma-guideline",
+          "topics": ["kidney cancer", "renal cell carcinoma", "renal mass"],
+          "subsections": []
+        },
+        {
+          "id": "aua-bladder-cancer",
+          "title": "Bladder Cancer",
+          "url": "https://www.auanet.org/guidelines/bladder-cancer-non-muscle-invasive",
+          "topics": ["bladder cancer", "NMIBC"],
+          "subsections": []
+        }
+      ]
+    },
+    "GIRFT": {
+      "name": "Getting It Right First Time",
+      "baseUrl": "https://gettingitrightfirsttime.co.uk/programmes/urology",
+      "sections": [
+        {
+          "id": "girft-urology",
+          "title": "Urology Programme",
+          "url": "https://gettingitrightfirsttime.co.uk/programmes/urology",
+          "topics": ["urology", "urological services", "urological pathways"],
+          "subsections": []
+        }
+      ]
+    }
+  },
+  "lastUpdated": "2026-06-26",
+  "version": "1.0"
+}

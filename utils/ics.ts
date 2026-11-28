@@ -1,13 +1,24 @@
 export type ReminderType = 'stent' | 'psa';
 
+export interface ReminderContent {
+  summary: string;
+  description: string;
+}
+
 const pad = (n: number) => n.toString().padStart(2, '0');
 
-// Format date as YYYYMMDD for all-day events
-const formatDateAllDay = (date: Date): string => {
-  return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
+// Format datetime as YYYYMMDDTHHMMSS for timed events
+const formatDateTime = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = pad(date.getMonth() + 1);
+  const day = pad(date.getDate());
+  const hours = pad(date.getHours());
+  const minutes = pad(date.getMinutes());
+  const seconds = pad(date.getSeconds());
+  return `${year}${month}${day}T${hours}${minutes}${seconds}`;
 };
 
-const reminderContent: Record<ReminderType, { summary: string; description: string }> = {
+const defaultReminderContent: Record<ReminderType, ReminderContent> = {
   stent: {
     summary: 'Urology: Stent / Nephrostomy Check',
     description:
@@ -20,24 +31,32 @@ const reminderContent: Record<ReminderType, { summary: string; description: stri
   },
 };
 
-export function buildReminderICS(type: ReminderType, reminderDate: Date): string {
-  const { summary, description } = reminderContent[type];
+export function getDefaultReminderContent(): Record<ReminderType, ReminderContent> {
+  return defaultReminderContent;
+}
+
+export function buildReminderICS(
+  type: ReminderType,
+  reminderDate: Date,
+  customContent?: ReminderContent
+): string {
+  const { summary, description } = customContent || defaultReminderContent[type];
 
   const start = new Date(reminderDate);
-  start.setHours(0, 0, 0, 0);
+  start.setHours(12, 0, 0, 0); // Set time to 12:00 PM (noon)
   const end = new Date(start);
-  end.setDate(end.getDate() + 1); // all-day event spans to next day
+  end.setHours(end.getHours() + 24); // End 24 hours later
 
-  const dtStart = formatDateAllDay(start);
-  const dtEnd = formatDateAllDay(end);
+  const dtStart = formatDateTime(start);
+  const dtEnd = formatDateTime(end);
 
   // 24-hour prior alarm
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'BEGIN:VEVENT',
-    `DTSTART;VALUE=DATE:${dtStart}`,
-    `DTEND;VALUE=DATE:${dtEnd}`,
+    `DTSTART:${dtStart}`,
+    `DTEND:${dtEnd}`,
     `SUMMARY:${summary}`,
     `DESCRIPTION:${description}`,
     'BEGIN:VALARM',

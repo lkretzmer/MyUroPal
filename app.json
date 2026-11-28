@@ -9,11 +9,14 @@
     "scheme": "myuropal",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.myuropal.app",
+      "bundleIdentifier": "com.kretzmer.myuropal",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "Allow MyUroPal to access your microphone for voice dictation in the guideline search.",
-        "NSSpeechRecognitionUsageDescription": "Allow MyUroPal to use speech recognition to transcribe your voice for dictation in the guideline search."
-      }
+        "NSSpeechRecognitionUsageDescription": "Allow MyUroPal to use speech recognition to transcribe your voice for dictation in the guideline search.",
+        "NSPhotoLibraryUsageDescription": "Allow MyUroPal to access your photo library to save and share QR codes.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "buildNumber": "2"
     },
     "android": {
       "adaptiveIcon": {
@@ -26,7 +29,7 @@
       "permissions": [
         "android.permission.RECORD_AUDIO"
       ],
-      "package": "com.myuropal.app"
+      "package": "com.kretzmer.myuropal"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -43,7 +46,12 @@
       "firebaseStorageBucket": "myuropal.firebasestorage.app",
       "firebaseMessagingSenderId": "1005897821802",
       "firebaseAppId": "1:1005897821802:web:e9d4d0c47a737b4f6ee413",
-      "firebaseMeasurementId": ""
-    }
+      "firebaseMeasurementId": "",
+      "router": {},
+      "eas": {
+        "projectId": "53139a58-7e03-453d-8526-2655e94a6e04"
+      }
+    },
+    "owner": "kretzmerl"
   }
 }
