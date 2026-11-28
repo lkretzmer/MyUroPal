@@ -16,7 +16,7 @@
         "NSPhotoLibraryUsageDescription": "Allow MyUroPal to access your photo library to save and share QR codes.",
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "2"
+      "buildNumber": "3"
     },
     "android": {
       "adaptiveIcon": {
