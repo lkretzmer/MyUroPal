@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import Voice from '@react-native-community/voice';
+import Voice from '@react-native-voice/voice';
 import { theme } from '../../constants/theme';
 import {
   GuidelineSource,
@@ -32,6 +32,35 @@ export default function GuidelineSearch() {
   const [result, setResult] = useState<SearchResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
+  const shouldListenRef = useRef(false);
+  const baseTextRef = useRef('');
+
+  const voiceOptions = {
+    EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 3000,
+    EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS: 3000,
+    EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS: 10000,
+    EXTRA_PARTIAL_RESULTS: true,
+  };
+
+  const restartListening = () => {
+    if (!shouldListenRef.current) return;
+    setTimeout(async () => {
+      if (!shouldListenRef.current) return;
+      try {
+        await Voice.destroy();
+        await Voice.start('en-US', voiceOptions);
+      } catch (err) {
+        console.error('Restart listening error:', err);
+      }
+    }, 100);
+  };
+
+  const appendSegment = (segment: string) => {
+    const base = baseTextRef.current;
+    const combined = base ? `${base} ${segment}` : segment;
+    setQuery(combined);
+    return combined;
+  };
 
   useEffect(() => {
     loadPreferences();
@@ -42,20 +71,40 @@ export default function GuidelineSearch() {
     };
     Voice.onSpeechEnd = () => {
       console.log('Speech ended');
-      setIsRecording(false);
+      if (shouldListenRef.current) {
+        restartListening();
+      } else {
+        setIsRecording(false);
+      }
     };
     Voice.onSpeechResults = (e) => {
       console.log('Speech results:', e);
-      if (e.value && e.value.length > 0) {
-        setQuery(e.value[0]);
+      if (e.value && e.value.length > 0 && e.value[0]) {
+        baseTextRef.current = appendSegment(e.value[0]);
+      }
+      if (shouldListenRef.current) {
+        restartListening();
+      }
+    };
+    Voice.onSpeechPartialResults = (e) => {
+      if (e.value && e.value.length > 0 && e.value[0]) {
+        appendSegment(e.value[0]);
       }
     };
     Voice.onSpeechError = (e) => {
       console.error('Speech error:', e);
-      setIsRecording(false);
+      const code = e?.error?.code;
+      // 7 = no match, 6 = speech timeout: benign, keep listening if still recording
+      if (shouldListenRef.current && (code === '7' || code === '6')) {
+        restartListening();
+      } else {
+        shouldListenRef.current = false;
+        setIsRecording(false);
+      }
     };
 
     return () => {
+      shouldListenRef.current = false;
       Voice.destroy().then(Voice.removeAllListeners).catch(console.error);
     };
   }, []);
@@ -83,23 +132,19 @@ export default function GuidelineSearch() {
     try {
       if (isRecording) {
         console.log('Stopping recording');
+        shouldListenRef.current = false;
+        setIsRecording(false);
         await Voice.stop();
       } else {
         console.log('Starting recording');
-        const isRecognizing = await Voice.isRecognizing();
-        console.log('Is recognizing:', isRecognizing);
-        
-        if (isRecognizing) {
-          await Voice.stop();
-          await new Promise(resolve => setTimeout(resolve, 500));
-        }
-        
+        shouldListenRef.current = true;
+        baseTextRef.current = query.trim();
         await Voice.destroy();
-        await new Promise(resolve => setTimeout(resolve, 500));
-        await Voice.start('en-US');
+        await Voice.start('en-US', voiceOptions);
       }
     } catch (e) {
       console.error('Toggle recording error:', e);
+      shouldListenRef.current = false;
       setIsRecording(false);
       setError('Failed to access microphone. Please check permissions.');
     }
@@ -194,7 +239,12 @@ export default function GuidelineSearch() {
                     onPress={() => Linking.openURL(c.url)}
                     activeOpacity={0.7}
                   >
-                    <Text style={styles.refLink}>{c.title}</Text>
+                    <View style={styles.refItem}>
+                      <Text style={styles.refLink}>{c.title}</Text>
+                      {c.section && (
+                        <Text style={styles.refSection}>Section: {c.section}</Text>
+                      )}
+                    </View>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -323,10 +373,18 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
+  refItem: {
+    gap: 4,
+  },
   refLink: {
     fontSize: 14,
     color: theme.colors.accent,
     textDecorationLine: 'underline',
+  },
+  refSection: {
+    fontSize: 12,
+    color: theme.colors.textSecondary,
+    fontStyle: 'italic',
   },
   disclaimer: {
     fontSize: 12,

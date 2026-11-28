@@ -1,0 +1,35 @@
+name: Refresh BAUS leaflets
+
+on:
+  schedule:
+    # Run every Sunday at 09:00 UTC
+    - cron: '0 9 * * 0'
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Run scraper
+        run: node scripts/scrapeBausLeaflets.js
+
+      - name: Create PR if leaflets changed
+        uses: peter-evans/create-pull-request@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: 'chore: update BAUS leaflets'
+          title: 'Update BAUS leaflets'
+          body: 'Automated refresh of BAUS patient leaflet list and PDF URLs.'
+          branch: 'automated/update-baus-leaflets'
+          delete-branch: true
